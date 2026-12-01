@@ -23,10 +23,15 @@ population_plot(
   disaster_limits = NULL,
   start_date = NULL,
   end_date = NULL,
-  min_magnitude = 2.5
+  min_magnitude = 2.5,
+  earthquakes = NULL
 )
 ```
 
 ## Arguments
 
-- min_magnitude:
+- earthquakes:
+
+  Optional earthquakes already downloaded with
+  [`fetch_earthquakes()`](https://nikita-jaya.github.io/disasterMaps/reference/fetch_earthquakes.md),
+  used instead of querying USGS when `disaster_type = "earthquake"`.

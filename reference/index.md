@@ -21,6 +21,8 @@
   : Title
 - [`population_plot_n_crisis()`](https://nikita-jaya.github.io/disasterMaps/reference/population_plot_n_crisis.md)
   : Title
+- [`population_plot_multi()`](https://nikita-jaya.github.io/disasterMaps/reference/population_plot_multi.md)
+  : Population maps for several time windows with shared legends
 
 ## Earthquake Functions
 

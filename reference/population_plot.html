@@ -62,7 +62,8 @@
 <span>  disaster_limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  start_date <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  end_date <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  min_magnitude <span class="op">=</span> <span class="fl">2.5</span></span>
+<span>  min_magnitude <span class="op">=</span> <span class="fl">2.5</span>,</span>
+<span>  earthquakes <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -70,8 +71,10 @@
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-min-magnitude">min_magnitude<a class="anchor" aria-label="anchor" href="#arg-min-magnitude"></a></dt>
-<dd></dd>
+<dl><dt id="arg-earthquakes">earthquakes<a class="anchor" aria-label="anchor" href="#arg-earthquakes"></a></dt>
+<dd><p>Optional earthquakes already downloaded with
+<code><a href="fetch_earthquakes.html">fetch_earthquakes()</a></code>, used instead of querying USGS when
+<code>disaster_type = "earthquake"</code>.</p></dd>
 
 </dl></div>
 

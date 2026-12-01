@@ -48,10 +48,7 @@ population_plot_n_crisis(plot_ds = w[["first_ds"]],
                              )
 ```
 
-    Waiting 14.9997549057007 seconds
-
-    Warning in value[[3L]](cond): Could not download highway data from
-    OpenStreetMap: HTTP 502 Bad Gateway.
+    Waiting 14.999737739563 seconds
 
 ![](eda_files/figure-html/unnamed-chunk-2-1.png)
 
@@ -69,10 +66,7 @@ population_plot_n_difference(plot_ds = w[["first_ds"]],
                              )
 ```
 
-    Waiting 14.9998042583466 seconds
-
-    Warning in value[[3L]](cond): Could not download highway data from
-    OpenStreetMap: HTTP 502 Bad Gateway.
+    Waiting 14.999785900116 seconds
 
 ![](eda_files/figure-html/unnamed-chunk-3-1.png)
 
@@ -92,7 +86,7 @@ population_plot_n_crisis(plot_ds = w[["latest_ds"]],
                              )
 ```
 
-    Waiting 14.9998140335083 seconds
+    Waiting 14.9997823238373 seconds
 
 ![](eda_files/figure-html/unnamed-chunk-4-1.png)
 
@@ -109,11 +103,6 @@ population_plot_n_difference(plot_ds = w[["latest_ds"]],
                              highway_detail = highway_detail
 )
 ```
-
-    Waiting 14.9998030662537 seconds
-
-    Warning in value[[3L]](cond): Could not download highway data from
-    OpenStreetMap: HTTP 502 Bad Gateway.
 
 ![](eda_files/figure-html/unnamed-chunk-5-1.png)
 
@@ -164,8 +153,6 @@ population_plot_n_difference(plot_ds = w[["first_ds"]],
                              end_date = end_date
                              )
 ```
-
-    Waiting 14.9997951984406 seconds
 
     Downloading wildfire perimeters from WFIGS...
 
