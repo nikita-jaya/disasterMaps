@@ -69,6 +69,9 @@ shared_limits <- function(col, symmetric = FALSE,
 #' @param start_date
 #' @param end_date
 #' @param min_magnitude
+#' @param earthquakes Optional earthquakes already downloaded with
+#'   [fetch_earthquakes()], used instead of querying USGS when
+#'   `disaster_type = "earthquake"`.
 #'
 #' @returns
 #' @export
@@ -95,7 +98,8 @@ population_plot <- function(
     disaster_limits = NULL,
     start_date = NULL,    # disaster query window (fire / earthquake)
     end_date = NULL,
-    min_magnitude = 2.5   # earthquakes only
+    min_magnitude = 2.5,  # earthquakes only
+    earthquakes = NULL    # pre-fetched fetch_earthquakes() result
 ) {
   
   metric <- match.arg(metric)
@@ -109,13 +113,8 @@ population_plot <- function(
   # Select coloured column
   # ------------------------------------------------------------
   
-  fill_col <- switch(
-    metric,
-    difference = "Difference between baseline and crisis",
-    crisis     = "# Users During Crisis",
-    zscore     = "z_score"
-  )
-  
+  fill_col <- metric_fill_col(metric)
+
   # ------------------------------------------------------------
   # Defensive check for z_score
   # ------------------------------------------------------------
@@ -504,7 +503,8 @@ population_plot <- function(
       ),
       earthquake = add_earthquake_layer(
         p1, lon_limits, lat_limits, start_date, end_date,
-        min_magnitude, disaster_limits, xlim, ylim
+        min_magnitude, disaster_limits, xlim, ylim,
+        earthquakes = earthquakes
       )
     )
   }
@@ -1056,16 +1056,7 @@ state_borders <- function(map_bbox = NULL) {
 #' @examples
 population_plot_n_difference <- function(plot_ds, plot_hour, ...) {
   population_plot(plot_ds, plot_hour, metric = "difference", ...) +
-    theme_minimal() +
-    theme(
-      axis.title = element_blank(),
-      axis.ticks = element_blank(),
-      axis.text = element_blank(),
-      legend.position = "bottom",
-      legend.box = "vertical",         # stack the fill colorbar and the outline legend
-      legend.direction = "horizontal", # each legend laid out horizontally
-      legend.key.width = unit(1.4, "cm")
-    )
+    clean_map_theme()
 }
 
 # Users-during-crisis map: population_plot(metric = "crisis") with the same
@@ -1083,7 +1074,193 @@ population_plot_n_difference <- function(plot_ds, plot_hour, ...) {
 #' @examples
 population_plot_n_crisis <- function(plot_ds, plot_hour, ...) {
   population_plot(plot_ds, plot_hour, metric = "crisis", ...) +
-    theme_minimal() +
+    clean_map_theme()
+}
+
+#' Population maps for several time windows with shared legends
+#'
+#' Draws one [population_plot()] map per time window and lays them out
+#' together. Every panel uses the same fill limits, so the colours mean the same
+#' thing in every panel. The legends are drawn once for the whole figure, not
+#' once per panel.
+#'
+#' Window `i` is `plot_ds[i]` at `plot_hour[i]`. If one of the two arguments
+#' has length 1, it is reused for every window. For example, pass one date and
+#' several hours to compare times on the same day.
+#'
+#' Reads the global `tiles_3857`, as [population_plot()] does.
+#'
+#' @param plot_ds Vector of dates (`ds` values in `tiles_3857`).
+#' @param plot_hour Vector of hours (`hour` values in `tiles_3857`), the same
+#'   length as `plot_ds` or length 1.
+#' @param tzone Time zone used to format the default panel titles.
+#' @param metric Fill metric: `"difference"`, `"crisis"` or `"zscore"`.
+#' @param plot_titles Optional character vector with one title per panel.
+#'   Defaults to the formatted date and time of each window.
+#' @param lon_limits,lat_limits Optional `c(min, max)` longitude/latitude
+#'   bounds, applied to every panel and to the shared fill limits.
+#' @param fill_limits Optional `c(min, max)` fill limits. By default they span
+#'   the values of `metric` across all the requested windows (inside the
+#'   bounds, if given). Ignored for `"zscore"`, which always uses `c(-4, 4)`.
+#' @param ncol,nrow Grid layout, passed to [patchwork::wrap_plots()].
+#' @param legend_position Where to put the shared legend.
+#' @param ... Other [population_plot()] arguments (e.g. `zoom`, `labels`,
+#'   `highway_detail`, `disaster_type`, `start_date`, `end_date`), applied to
+#'   every panel. With `disaster_type = "earthquake"` (and both bounds given),
+#'   the earthquakes are downloaded once and every panel uses the same
+#'   magnitude range, so the panels share one "Magnitude" legend. Pass
+#'   `earthquakes` (from [fetch_earthquakes()]) or `disaster_limits` to set
+#'   them yourself.
+#'
+#' @returns A patchwork object, which can be printed or saved with
+#'   [ggplot2::ggsave()].
+#' @export
+#'
+#' @examples
+#' \dontrun{
+#' population_plot_multi(
+#'   plot_ds   = c("2025-01-07", "2025-01-08", "2025-01-09"),
+#'   plot_hour = c("1600", "0800", "1600"),
+#'   tzone = "America/Los_Angeles",
+#'   metric = "difference",
+#'   lon_limits = c(-119, -117.5),
+#'   lat_limits = c(33.6, 34.6),
+#'   ncol = 3
+#' )
+#' }
+population_plot_multi <- function(
+    plot_ds,
+    plot_hour,
+    tzone,
+    metric = c("difference", "crisis", "zscore"),
+    plot_titles = NULL,
+    lon_limits = NULL,
+    lat_limits = NULL,
+    fill_limits = NULL,
+    ncol = NULL,
+    nrow = NULL,
+    legend_position = "bottom",
+    ...
+) {
+  metric <- match.arg(metric)
+
+  if (!length(plot_ds) || !length(plot_hour)) {
+    stop("population_plot_multi(): `plot_ds` and `plot_hour` must not be empty.")
+  }
+  n <- max(length(plot_ds), length(plot_hour))
+  if (!length(plot_ds) %in% c(1, n) || !length(plot_hour) %in% c(1, n)) {
+    stop(
+      "population_plot_multi(): `plot_ds` (length ", length(plot_ds),
+      ") and `plot_hour` (length ", length(plot_hour),
+      ") must be the same length, or one of them length 1."
+    )
+  }
+  # rep() (unlike rep_len()) keeps classes such as Date
+  plot_ds   <- rep(plot_ds,   length.out = n)
+  plot_hour <- rep(plot_hour, length.out = n)
+
+  if (!is.null(plot_titles) && length(plot_titles) != n) {
+    stop(
+      "population_plot_multi(): `plot_titles` has length ", length(plot_titles),
+      " but there are ", n, " time windows."
+    )
+  }
+
+  # One fill range across every window, so all panels share one scale (and
+  # therefore one legend). z-score panels always use c(-4, 4).
+  if (is.null(fill_limits) && metric != "zscore") {
+    fill_limits <- window_fill_range(
+      metric_fill_col(metric), plot_ds, plot_hour,
+      lon_limits, lat_limits,
+      positive = metric == "crisis"  # log10 scale: drop zeros
+    )
+  }
+
+  dots <- list(...)
+
+  # Earthquakes: download once for every panel (not once per panel) and give
+  # every panel the same magnitude range, so the "Magnitude" legends are
+  # identical and get collected into one.
+  if (!is.null(dots$disaster_type) &&
+      match.arg(dots$disaster_type, c("fire", "earthquake")) == "earthquake" &&
+      !is.null(lon_limits) && !is.null(lat_limits)) {
+    if (is.null(dots$earthquakes)) {
+      dots$earthquakes <- fetch_earthquakes(
+        lon_limits, lat_limits,
+        dots$start_date, dots$end_date,
+        if (is.null(dots$min_magnitude)) 2.5 else dots$min_magnitude
+      )
+    }
+    if (is.null(dots$disaster_limits) && nrow(dots$earthquakes) > 0) {
+      dots$disaster_limits <- range(dots$earthquakes$mag, na.rm = TRUE)
+    }
+  }
+
+  plots <- lapply(seq_len(n), function(i) {
+    do.call(population_plot, c(
+      list(
+        plot_ds[i],
+        plot_hour[i],
+        tzone = tzone,
+        metric = metric,
+        plot_title = if (!is.null(plot_titles)) plot_titles[[i]],
+        lon_limits = lon_limits,
+        lat_limits = lat_limits,
+        fill_limits = fill_limits
+      ),
+      dots
+    )) +
+      clean_map_theme()
+  })
+
+  # guides = "collect" merges the identical legends of all panels into one
+  patchwork::wrap_plots(plots, ncol = ncol, nrow = nrow, guides = "collect") &
+    theme(legend.position = legend_position)
+}
+
+# Name of the tiles_3857 column that population_plot() colours by for `metric`.
+metric_fill_col <- function(metric) {
+  switch(
+    metric,
+    difference = "Difference between baseline and crisis",
+    crisis     = "# Users During Crisis",
+    zscore     = "z_score"
+  )
+}
+
+# Range of `fill_col` in the global tiles_3857 over every window
+# (plot_ds[i], plot_hour[i]), restricted to lon_limits / lat_limits when both
+# are given. With positive = TRUE only values > 0 count (for log scales).
+# Returns NULL if there are no finite values.
+window_fill_range <- function(fill_col, plot_ds, plot_hour,
+                              lon_limits = NULL, lat_limits = NULL,
+                              positive = FALSE) {
+  if (!fill_col %in% names(tiles_3857)) return(NULL)
+
+  # Index by position: Map()/mapply() would drop the Date class of plot_ds
+  keep <- Reduce(`|`, lapply(seq_along(plot_ds), function(i) {
+    tiles_3857$ds == plot_ds[i] & tiles_3857$hour == plot_hour[i]
+  }))
+
+  if (!is.null(lon_limits) && !is.null(lat_limits)) {
+    keep <- keep &
+      tiles_3857$longitude >= lon_limits[1] &
+      tiles_3857$longitude <= lon_limits[2] &
+      tiles_3857$latitude  >= lat_limits[1] &
+      tiles_3857$latitude  <= lat_limits[2]
+  }
+
+  v <- tiles_3857[[fill_col]][which(keep)]
+  v <- v[is.finite(v)]
+  if (positive) v <- v[v > 0]
+  if (!length(v)) return(NULL)
+  range(v)
+}
+
+# Map theme shared by the population_plot_n_*() and population_plot_multi()
+# maps: no axes, legends along the bottom.
+clean_map_theme <- function() {
+  theme_minimal() +
     theme(
       axis.title = element_blank(),
       axis.ticks = element_blank(),

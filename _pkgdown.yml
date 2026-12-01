@@ -16,6 +16,7 @@ reference:
   - population_plot
   - population_plot_n_difference
   - population_plot_n_crisis
+  - population_plot_multi
 
 - title: Plot Layer Helpers
   contents:

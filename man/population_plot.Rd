@@ -25,11 +25,14 @@ population_plot(
   disaster_limits = NULL,
   start_date = NULL,
   end_date = NULL,
-  min_magnitude = 2.5
+  min_magnitude = 2.5,
+  earthquakes = NULL
 )
 }
 \arguments{
-\item{min_magnitude}{}
+\item{earthquakes}{Optional earthquakes already downloaded with
+\code{\link[=fetch_earthquakes]{fetch_earthquakes()}}, used instead of querying USGS when
+\code{disaster_type = "earthquake"}.}
 }
 \description{
 Title
