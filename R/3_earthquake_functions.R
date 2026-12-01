@@ -109,6 +109,8 @@ disaster_limits <- function(
 #' @param disaster_limits
 #' @param xlim
 #' @param ylim
+#' @param earthquakes Optional sf from fetch_earthquakes(); when given, the
+#'   USGS download is skipped.
 #'
 #' @returns
 #' @keywords internal
@@ -121,13 +123,16 @@ add_earthquake_layer <- function(p1,
                                  min_magnitude,
                                  disaster_limits,
                                  xlim,
-                                 ylim) {
+                                 ylim,
+                                 earthquakes = NULL) {
 
-  earthquakes <- fetch_earthquakes(lon_limits,
-                                   lat_limits,
-                                   start_date,
-                                   end_date,
-                                   min_magnitude)
+  if (is.null(earthquakes)) {
+    earthquakes <- fetch_earthquakes(lon_limits,
+                                     lat_limits,
+                                     start_date,
+                                     end_date,
+                                     min_magnitude)
+  }
   if (is.null(disaster_limits)){
     disaster_limits <- range(earthquakes$mag, na.rm = TRUE)
   }

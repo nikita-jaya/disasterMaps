@@ -25,6 +25,7 @@ Imports:
     lubridate,
     maptiles,
     osmdata,
+    patchwork,
     quadkeyr,
     readr,
     rlang,
